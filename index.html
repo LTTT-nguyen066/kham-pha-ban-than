@@ -19,17 +19,27 @@
       overflow: hidden;
     }
 
-    /* 🎬 Video nền động */
-    #bgVideo {
+    /* Hai lớp nền ảnh chồng lên nhau để chuyển mượt */
+    #bgImage, #bgImageNext {
       position: fixed;
-      top: 50%;
-      left: 50%;
+      top: 0;
+      left: 0;
       width: 100vw;
       height: 100vh;
-      object-fit: cover;
-      transform: translate(-50%, -50%);
-      z-index: -1;
+      background-size: cover;
+      background-position: center;
       filter: brightness(0.6);
+      z-index: -1;
+      transition: opacity 1s ease-in-out, transform 2s ease;
+    }
+
+    #bgImage {
+      opacity: 1;
+      transform: scale(1);
+    }
+    #bgImageNext {
+      opacity: 0;
+      transform: scale(1.05);
     }
 
     h1 {
@@ -37,11 +47,11 @@
       font-weight: bold;
       text-shadow: 2px 2px 5px rgba(0,0,0,0.6);
       margin-bottom: 20px;
-      animation: fadeIn 1s ease;
+      animation: fadeIn 0.6s ease;
     }
 
     button, .option-btn {
-      background: rgba(0, 153, 255, 0.9);
+      background: rgba(0, 153, 255, 0.95);
       color: white;
       border: none;
       border-radius: 30px;
@@ -51,13 +61,12 @@
       cursor: pointer;
       margin: 10px auto;
       box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-      transition: 0.3s;
-      animation: fadeIn 1s ease;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
 
     button:hover, .option-btn:hover {
+      transform: translateY(-3px);
       background: rgba(0,128,255,1);
-      transform: scale(1.05);
     }
 
     textarea {
@@ -71,11 +80,10 @@
       margin: 15px auto;
       display: block;
       box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-      animation: fadeIn 1s ease;
     }
 
     input[type="checkbox"] {
-      transform: scale(1.3);
+      transform: scale(1.2);
       margin-right: 10px;
     }
 
@@ -83,137 +91,145 @@
       color: #ffddcc;
       text-shadow: 1px 1px 3px black;
       font-weight: bold;
-      animation: shake 0.3s;
+      margin-top: 10px;
     }
 
     .result-img {
       width: 200px;
-      border-radius: 15px;
-      margin: 15px 0;
+      border-radius: 12px;
+      margin: 10px;
       box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-      animation: fadeIn 1s ease;
     }
 
-    /* 🎵 Nút bật tiếng */
     #unmuteBtn {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 18px;
+      right: 18px;
       background: rgba(0,0,0,0.6);
       color: white;
       border: none;
-      border-radius: 50px;
-      padding: 10px 20px;
+      border-radius: 28px;
+      padding: 10px 14px;
       font-size: 14px;
       z-index: 1000;
       cursor: pointer;
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-
-    /* 📱 Responsive cho điện thoại */
     @media (max-width: 600px) {
       h1 { font-size: 1.3em; }
-      button, .option-btn { width: 90%; font-size: 0.9em; }
-      textarea { width: 90%; font-size: 0.9em; }
+      button, .option-btn { width: 90%; font-size: 0.95em; }
+      textarea { width: 90%; font-size: 0.95em; }
       .result-img { width: 140px; }
     }
   </style>
 </head>
 
 <body>
-  <!-- 🎥 Video nền -->
-  <video autoplay muted loop playsinline id="bgVideo">
-    <source src="videos/background.mp4" type="video/mp4">
-  </video>
+  <!-- Hai lớp nền ảnh -->
+  <div id="bgImage"></div>
+  <div id="bgImageNext"></div>
 
-  <!-- 🎵 Nhạc nền riêng -->
+  <!-- Nhạc nền -->
   <audio id="bgMusic" src="sounds/background.mp3" loop preload="auto"></audio>
-
-  <!-- 🔊 Nút bật tiếng -->
   <button id="unmuteBtn">🔊 Bật tiếng</button>
 
-  <!-- Giao diện chính -->
   <div id="app">
     <h1>🌟 Hãy cùng nhau khám phá bản thân thôi nào! 🌟</h1>
     <button onclick="startQuiz()">Khám phá ngay 🚀</button>
   </div>
 
-  <!-- 🔊 Âm thanh click -->
+  <!-- Âm click -->
   <audio id="clickSound" src="sounds/click.mp3" preload="auto"></audio>
 
   <script>
-    const bgMusic = document.getElementById("bgMusic");
-    const unmuteBtn = document.getElementById("unmuteBtn");
-    const clickSound = document.getElementById("clickSound");
+    const bg1 = document.getElementById('bgImage');
+    const bg2 = document.getElementById('bgImageNext');
+    let showingFirst = true;
 
-    // ✅ Khi bấm nút bật tiếng
-    unmuteBtn.addEventListener("click", () => {
-      bgMusic.volume = 0.5;
-      bgMusic.play().catch(() => {});
-      unmuteBtn.style.display = "none";
+    const bgMusic = document.getElementById('bgMusic');
+    const clickSound = document.getElementById('clickSound');
+    const unmuteBtn = document.getElementById('unmuteBtn');
+    const app = document.getElementById('app');
+
+    // --- Các ảnh ---
+    const bgIntro = "images/bg_intro.jpg";
+    const bgImages = [
+      "images/bg1.jpg","images/bg2.jpg","images/bg3.jpg",
+      "images/bg4.jpg","images/bg5.jpg","images/bg6.jpg",
+      "images/bg7.jpg","images/bg8.jpg","images/bg9.jpg","images/bg10.jpg"
+    ];
+    const bgQuality = "images/bg_qualities.jpg";
+    const bgResult = "images/bg_result.jpg";
+
+    // ✨ Chuyển ảnh mượt bằng hai lớp fade
+    function changeBackground(src) {
+      const current = showingFirst ? bg1 : bg2;
+      const next = showingFirst ? bg2 : bg1;
+
+      next.style.backgroundImage = `url('${src}')`;
+      next.style.opacity = 1;
+      next.style.transform = "scale(1)";
+      current.style.opacity = 0;
+      current.style.transform = "scale(1.05)";
+      showingFirst = !showingFirst;
+    }
+
+    // Bật nhạc
+    unmuteBtn.addEventListener('click', () => {
+      bgMusic.volume = 0.45;
+      bgMusic.play().catch(()=>{});
+      unmuteBtn.style.display = 'none';
     });
 
-    // 🎵 Âm thanh click
-    function playClickSound() {
-      clickSound.currentTime = 0;
-      clickSound.play().catch(() => {});
+    // âm click
+    function playClickSound(){ 
+      clickSound.currentTime = 0; 
+      clickSound.play().catch(()=>{}); 
     }
-    document.addEventListener("click", playClickSound);
+    document.addEventListener('click', playClickSound);
 
-    // Cho phép âm thanh hoạt động trên iPhone (chạm lần đầu)
-    document.addEventListener("touchstart", () => {
-      bgMusic.play().then(() => {
-        bgMusic.pause();
-        bgMusic.currentTime = 0;
-      }).catch(()=>{});
+    // bật audio trên điện thoại
+    document.addEventListener('touchstart', () => {
+      bgMusic.play().then(()=>{ bgMusic.pause(); bgMusic.currentTime = 0; }).catch(()=>{});
     }, { once: true });
 
-    // -------------------- APP CHÍNH --------------------
-    const app = document.getElementById("app");
-
+    // --- Dữ liệu ---
     const questions = [
       { text: "Khi lớp có một dự án 'khó nhằn', bạn sẽ xung phong làm phần nào?",
-        options: ["Lên kế hoạch, phân công, 'chốt deal' với cô giáo.",
-                  "Ngồi làm slide, thiết kế poster, chỉnh video.",
-                  "Lắp ráp mô hình, lo phần kỹ thuật, máy móc."],
-        group: ["Lãnh Đạo", "Sáng Tạo", "Kỹ Thuật"] },
+        options: ["Lên kế hoạch, phân công, 'chốt deal' với cô giáo.","Ngồi làm slide, thiết kế poster, chỉnh video.","Lắp ráp mô hình, lo phần kỹ thuật, máy móc."],
+        group: ["Lãnh Đạo","Sáng Tạo","Kỹ Thuật"] },
       { text: "Nếu máy tính/điện thoại đột nhiên 'dở chứng', phản ứng đầu tiên của bạn là:",
-        options: ["Mở máy ra thử sửa.", "Tra Google để hiểu nguyên nhân.", "Gọi bạn mô tả 'bệnh' chi tiết."],
-        group: ["Kỹ Thuật", "Học Thuật", "Ngôn Ngữ"] },
+        options: ["Mở máy ra thử sửa.","Tra Google để hiểu nguyên nhân.","Gọi bạn mô tả 'bệnh' chi tiết."],
+        group: ["Kỹ Thuật","Học Thuật","Ngôn Ngữ"] },
       { text: "Lớp tổ chức đi cắm trại, bạn sẽ là ai trong chuyến đi?",
-        options: ["Sếp tổng lo ngân sách, chốt địa điểm.", "Mama tổng quản lo đồ ăn và tinh thần.", "Cây văn nghệ tổ chức trò chơi."],
-        group: ["Lãnh Đạo", "Xã Hội", "Sáng Tạo"] },
+        options: ["Sếp tổng lo ngân sách, chốt địa điểm.","Mama tổng quản lo đồ ăn và tinh thần.","Cây văn nghệ tổ chức trò chơi."],
+        group: ["Lãnh Đạo","Xã Hội","Sáng Tạo"] },
       { text: "Cách học nào khiến bạn thấy 'vào' nhất?",
-        options: ["Thảo luận, thuyết trình, tranh luận.", "Đọc tài liệu, làm việc với con số.", "Hoạt động xã hội, giúp đỡ người khác."],
-        group: ["Ngôn Ngữ", "Học Thuật", "Xã Hội"] },
+        options: ["Thảo luận, thuyết trình, tranh luận.","Đọc tài liệu, làm việc với con số.","Hoạt động xã hội, giúp đỡ người khác."],
+        group: ["Ngôn Ngữ","Học Thuật","Xã Hội"] },
       { text: "Bạn bè thường tìm đến bạn khi nào?",
-        options: ["Cần người lắng nghe, cho lời khuyên.", "Nhờ làm MC, viết content, dịch tiếng Anh.", "Nhờ giải bài toán logic, thuật toán."],
-        group: ["Xã Hội", "Ngôn Ngữ", "Học Thuật"] },
+        options: ["Cần người lắng nghe, cho lời khuyên.","Nhờ làm MC, viết content, dịch tiếng Anh.","Nhờ giải bài toán logic, thuật toán."],
+        group: ["Xã Hội","Ngôn Ngữ","Học Thuật"] },
       { text: "Việc 'người lớn' nào nghe có vẻ thú vị nhất?",
-        options: ["Tự tay sửa đồ điện tử.", "Lập kế hoạch kinh doanh.", "Vẽ, phối màu cho căn phòng."],
-        group: ["Kỹ Thuật", "Lãnh Đạo", "Sáng Tạo"] },
+        options: ["Tự tay sửa đồ điện tử.","Lập kế hoạch kinh doanh.","Vẽ, phối màu cho căn phòng."],
+        group: ["Kỹ Thuật","Lãnh Đạo","Sáng Tạo"] },
       { text: "Một ngày đẹp trời, bạn sẽ:",
-        options: ["Cày phim khoa học, giải đề logic.", "Đi tình nguyện hoặc tổ chức workshop.", "Vẽ, viết truyện, thu âm."],
-        group: ["Học Thuật", "Xã Hội", "Sáng Tạo"] },
+        options: ["Cày phim khoa học, giải đề logic.","Đi tình nguyện hoặc tổ chức workshop.","Vẽ, viết truyện, thu âm."],
+        group: ["Học Thuật","Xã Hội","Sáng Tạo"] },
       { text: "Bạn cảm thấy 'oai' nhất khi...",
-        options: ["Điều phối sự kiện lớn của trường.", "Tự tay sửa đồ phức tạp.", "Tranh luận thắng ai đó."],
-        group: ["Lãnh Đạo", "Kỹ Thuật", "Ngôn Ngữ"] },
+        options: ["Điều phối sự kiện lớn của trường.","Tự tay sửa đồ phức tạp.","Tranh luận thắng ai đó."],
+        group: ["Lãnh Đạo","Kỹ Thuật","Ngôn Ngữ"] },
       { text: "Khi xem phim, bạn chú ý nhất đến:",
-        options: ["Lời thoại và cách nhân vật thuyết phục.", "Màu sắc, góc quay, trang phục.", "Mối quan hệ và tâm lý nhân vật."],
-        group: ["Ngôn Ngữ", "Sáng Tạo", "Xã Hội"] },
+        options: ["Lời thoại và cách nhân vật thuyết phục.","Màu sắc, góc quay, trang phục.","Mối quan hệ và tâm lý nhân vật."],
+        group: ["Ngôn Ngữ","Sáng Tạo","Xã Hội"] },
       { text: "Bạn được giao nhiệm vụ 'nâng cấp' phòng học. Bạn sẽ:",
-        options: ["Vẽ tường graffiti, sắp xếp lại màu sắc.", "Tính toán ngân sách, phân công.", "Sửa quạt, đóng bàn."],
-        group: ["Sáng Tạo", "Lãnh Đạo", "Kỹ Thuật"] },
+        options: ["Vẽ tường graffiti, sắp xếp lại màu sắc.","Tính toán ngân sách, phân công.","Sửa quạt, đóng bàn."],
+        group: ["Sáng Tạo","Lãnh Đạo","Kỹ Thuật"] }
     ];
 
     const qualities = [
@@ -230,77 +246,68 @@
     let selectedOption = null;
     let selectedQualities = [];
 
+    // khởi tạo ảnh intro
+    window.addEventListener('load', () => {
+      changeBackground(bgIntro);
+    });
+
     function startQuiz() {
       currentQuestion = 0;
       answers = [];
       selectedQualities = [];
+      changeBackground(bgImages[0]);
       showQuestion();
     }
 
     function showQuestion() {
       const q = questions[currentQuestion];
+      changeBackground(bgImages[currentQuestion]);
       app.innerHTML = `
         <h1>${q.text}</h1>
-        ${q.options.map((opt, i) => `<button class="option-btn" onclick="selectOption(${i})">${opt}</button>`).join("")}
+        <div>
+          ${q.options.map((opt, i) => `<button class="option-btn" onclick="selectOption(${i})">${opt}</button>`).join('')}
+        </div>
       `;
     }
 
     function selectOption(index) {
       selectedOption = index;
-      askReason();
-    }
-
-    function askReason() {
-      app.innerHTML = `
-        <h1>Vì sao bạn chọn câu trả lời đó?</h1>
-        <textarea id="reason" placeholder="Nhập câu trả lời của bạn..."></textarea>
-        <div id="error" class="error"></div>
-        <button onclick="submitAnswer()">👉 Tiếp tục</button>
-      `;
+      submitAnswer();
     }
 
     function submitAnswer() {
-      const reason = document.getElementById("reason").value.trim();
-      const error = document.getElementById("error");
-      if (reason === "") {
-        error.innerHTML = "Cưng ơi, cưng quên điền rồi nè!";
-        return;
-      }
-
       answers.push({
         question: questions[currentQuestion].text,
         answer: questions[currentQuestion].options[selectedOption],
-        group: questions[currentQuestion].group[selectedOption],
-        reason
+        group: questions[currentQuestion].group[selectedOption]
       });
 
       if (currentQuestion < questions.length - 1) {
         currentQuestion++;
         showQuestion();
       } else {
+        changeBackground(bgQuality);
         showQualities();
       }
     }
 
     function showQualities() {
       app.innerHTML = `
-        <h1>Tuyệt vời! Giờ hãy chọn các phẩm chất mà bạn thấy đúng nhất với mình nhé:</h1>
-        ${qualities.map((q, i) => `
-          <div>
-            <label>
-              <input type="checkbox" value="${q}" />
-              ${q}
-            </label>
-          </div>
-        `).join("")}
-        <button onclick="submitQualities()">👉 Tiếp tục</button>
+        <h1>Ghìa! Chọn các phẩm chất đúng với bạn nhé:</h1>
+        <div style="text-align:left; display:inline-block;">
+          ${qualities.map(q => `<div><label><input type="checkbox" value="${q}" /> ${q}</label></div>`).join('')}
+        </div>
+        <div style="margin-top:14px;"><button onclick="submitQualities()">👉 Tiếp tục</button></div>
       `;
     }
 
     function submitQualities() {
-      selectedQualities = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+      selectedQualities = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(cb=>cb.value);
       if (selectedQualities.length === 0) {
-        app.innerHTML += `<div class="error">🥴 Hãy chọn ít nhất một phẩm chất!</div>`;
+        const err = document.createElement('div');
+        err.className = 'error';
+        err.textContent = '🥴 Hãy chọn ít nhất một phẩm chất!';
+        app.appendChild(err);
         return;
       }
       app.innerHTML = `
@@ -312,53 +319,45 @@
     }
 
     function showResult() {
-      const reason = document.getElementById("qualityReason").value.trim();
-      if (reason === "") {
-        document.getElementById("error").innerHTML = "Hãy nhập lý do trước khi xem kết quả!";
+      const reason = document.getElementById('qualityReason')?.value?.trim() ?? '';
+      if (reason === '') {
+        document.getElementById('error').textContent = 'Hãy nhập lý do trước khi xem kết quả!';
         return;
       }
 
+      changeBackground(bgResult);
+
       const counts = {};
-      for (const ans of answers) counts[ans.group] = (counts[ans.group] || 0) + 1;
+      for (const a of answers) counts[a.group] = (counts[a.group]||0) + 1;
       const bestGroup = Object.keys(counts).reduce((a,b) => counts[a] > counts[b] ? a : b);
 
       const careers = {
-        "Học Thuật": { 
-          name: "Nhà nghiên cứu 🧠, Phân tích dữ liệu 📊, Lập trình viên 👨‍💻,...", 
-          img: ["images/scientist.png", "images/researcher.png","images/Software developer.png" ]},
-        "Ngôn Ngữ": { 
-          name: "Nhà báo 📰, Biên tập viên ✍️, Marketing 📈, Ngoại ngữ 🔤,...", 
-          img: ["images/writer.png", "images/journalist.png", "images/Marketing.png", "images/Language.png"] },
-        "Xã Hội": { 
-          name: "Nhà tâm lý học 💬, Giáo viên 👩‍🏫, Bác sĩ 🩺,...", 
-          img: ["images/Psychologist.png", "images/teacher.png","images/doctor.png" ] },
-        "Sáng Tạo": { 
-          name: "Thiết kế đồ họa 🎨, Âm nhạc 🎤, Thời trang 👗,...", 
-          img: ["images/artist.png", "images/Music.png", "images/fashion.png" ]},
-        "Kỹ Thuật": { 
-          name: "Kỹ sư ⚙️, Lập trình viên 👨‍💻, Cơ khí 🛠️, Xây dựng 🏗️,...", 
-          img: ["images/engineer.png","images/Software developer.png", "images/Mechanical.png", "images/Construction.png"] },
-        "Lãnh Đạo": { 
-          name: "Luật ⚖️, Doanh nhân 💼, Chính trị học 🏛️, Quản lí công 📋,...", 
-          img: ["images/Lawyer.png", "images/Entrepreneur.png", "images/Political.png", "images/Administrator.png" ]}
+        "Học Thuật": { name: "Nhà nghiên cứu 🧠, Phân tích dữ liệu 📊, Lập trình viên 👨‍💻,...", img: ["images/scientist.png", "images/researcher.png","images/Software developer.png" ]},
+        "Ngôn Ngữ": { name: "Nhà báo 📰, Biên tập viên ✍️, Marketing 📈, Ngoại ngữ 🔤,...", img: ["images/writer.png", "images/journalist.png", "images/Marketing.png", "images/Language.png"] },
+        "Xã Hội": { name: "Nhà tâm lý học 💬, Giáo viên 👩‍🏫, Bác sĩ 🩺,...", img: ["images/Psychologist.png", "images/teacher.png","images/doctor.png" ] },
+        "Sáng Tạo": { name: "Thiết kế đồ họa 🎨, Âm nhạc 🎤, Thời trang 👗,...", img: ["images/artist.png", "images/Music.png", "images/fashion.png" ]},
+        "Kỹ Thuật": { name: "Kỹ sư ⚙️, Lập trình viên 👨‍💻, Cơ khí 🛠️, Xây dựng 🏗️,...", img: ["images/engineer.png","images/Software developer.png", "images/Mechanical.png", "images/Construction.png"] },
+        "Lãnh Đạo": { name: "Luật ⚖️, Doanh nhân 💼, Chính trị học 🏛️, Quản lí công 📋,...", img: ["images/Lawyer.png", "images/Entrepreneur.png", "images/Political.png", "images/Administrator.png" ]}
       };
 
-      const result = careers[bestGroup];
-      const allImages = result.img.map(src => `<img src="${src}" class="result-img" alt="${bestGroup}" />`).join("");
+      const result = careers[bestGroup] || { name: 'Nhiều khả năng pha trộn', img: [] };
+      const allImgs = result.img.map(s => `<img src="${s}" class="result-img" alt="">`).join('');
 
       app.innerHTML = `
-        <h1>Bạn có năng lực nổi trội về <span style="color:#ffeb3b;">${bestGroup}</span> 💪</h1>
+        <h1>Kết quả: <span style="color:#ffeb3b">${bestGroup}</span></h1>
         <p>Ngành nghề phù hợp: <b>${result.name}</b></p>
-        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:15px;">
-          ${allImages}
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:12px;">
+          ${allImgs}
         </div>
-        <button onclick="restart()">🔁 Làm lại</button>
+        <div style="margin-top:16px;"><button onclick="restart()">🔁 Làm lại</button></div>
       `;
     }
 
-    function restart() {
-      startQuiz();
+    function restart(){
+      changeBackground(bgIntro);
+      app.innerHTML = '<h1>🌟 Hãy cùng nhau khám phá bản thân thôi nào! 🌟</h1><button onclick="startQuiz()">Khám phá ngay 🚀</button>';
     }
+
   </script>
 </body>
 </html>
